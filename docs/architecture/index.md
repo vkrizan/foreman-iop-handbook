@@ -9,11 +9,17 @@ The upstream Insights container images are built by GitHub Actions in their resp
 ```mermaid
 graph TB
     subgraph Host["Host System"]
-        Foreman["Foreman<br/>(foreman_rh_cloud)"]
         Apache["Apache httpd"]
-        PG[(PostgreSQL)]
+        subgraph Frontends["Frontend Assets (/var/www/iop)"]
+            InventoryFE[Inventory Frontend]
+            AdvisorFE[Advisor Frontend]
+            VulnFE[Vulnerability Frontend]
+            ComplianceFE[Compliance Frontend]
+        end
 
-        subgraph Network["iop-core-network (10.130.0.0/24)"]
+        subgraph Network["foreman-core-network (10.130.0.0/24, optional IPv6 bridge)"]
+            Foreman["Foreman container<br/>(foreman_rh_cloud)"]
+            PG[(PostgreSQL)]
             Kafka[Kafka]
 
             subgraph Core["Core Services"]
@@ -23,8 +29,8 @@ graph TB
                 Engine[Engine]
             end
 
-            subgraph Gateway["IoP Gateway"]
-                GatewayAPI["API gateway<br/>host:24443"]
+            subgraph Gateway["Gateway (nginx)"]
+                GatewayAPI["API gateway<br/>:8443"]
                 GatewayRelay["Smart Proxy relay<br/>:9090"]
             end
 
@@ -32,21 +38,17 @@ graph TB
                 Inventory["Inventory API<br/>:8081"]
                 Advisor["Advisor API<br/>:8000"]
                 Remediation["Remediation API<br/>:3000"]
-                VMAAS["VMaaS<br/>(reposcan + webapp)"]
+                VMAAS["VMAAS<br/>(reposcan + webapp)"]
                 Vuln["Vulnerability<br/>(8 containers)"]
             end
         end
-
-        subgraph Frontends["Frontend Assets (/var/www/iop)"]
-            AdvisorFE[Advisor Frontend]
-            VulnFE[Vulnerability Frontend]
-        end
     end
 
-    Foreman -- "Insights API requests<br/>mTLS" --> GatewayAPI
+    Foreman -- "mTLS" --> GatewayAPI
     GatewayAPI --> Ingress & Inventory & Advisor & Remediation & Vuln & VMAAS
-    VMAAS --> GatewayRelay
-    GatewayRelay -- "mTLS" --> Foreman
+    VMAAS -- "Reposcan" --> GatewayRelay
+    GatewayRelay -- "mTLS" --> Apache
+    Apache --> Foreman
     Apache -- "Alias" --> Frontends
 
     Ingress --> Kafka
