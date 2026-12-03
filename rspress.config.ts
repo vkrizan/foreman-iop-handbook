@@ -9,6 +9,14 @@ export default defineConfig({
       docRepoBaseUrl: 'https://github.com/vkrizan/foreman-iop-handbook/tree/main/docs',
     },
   },
-  plugins: [mermaid()],
+  plugins: [
+    mermaid({
+      mermaidConfig: {
+        flowchart: {
+          defaultRenderer: 'elk',
+        },
+      },
+    }),
+  ],
 });
 
