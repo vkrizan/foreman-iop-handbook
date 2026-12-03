@@ -23,13 +23,16 @@ graph TB
                 Engine[Engine]
             end
 
-            Gateway["Gateway<br/>:24443"]
+            subgraph Gateway["IoP Gateway"]
+                GatewayAPI["API gateway<br/>host:24443"]
+                GatewayRelay["Smart Proxy relay<br/>:9090"]
+            end
 
             subgraph Services["Application Services"]
                 Inventory["Inventory API<br/>:8081"]
                 Advisor["Advisor API<br/>:8000"]
                 Remediation["Remediation API<br/>:3000"]
-                VMAAS["VMAAS<br/>(reposcan + webapp)"]
+                VMAAS["VMaaS<br/>(reposcan + webapp)"]
                 Vuln["Vulnerability<br/>(8 containers)"]
             end
         end
@@ -40,8 +43,10 @@ graph TB
         end
     end
 
-    Foreman -- "smart proxy<br/>relay" --> Gateway
-    Gateway --> Kafka
+    Foreman -- "Insights API requests<br/>mTLS" --> GatewayAPI
+    GatewayAPI --> Ingress & Inventory & Advisor & Remediation & Vuln & VMAAS
+    VMAAS --> GatewayRelay
+    GatewayRelay -- "mTLS" --> Foreman
     Apache -- "Alias" --> Frontends
 
     Ingress --> Kafka
@@ -57,7 +62,6 @@ graph TB
     Remediation --> Advisor
     Remediation --> Inventory
     VMAAS --> PG
-    VMAAS --> Gateway
     Vuln --> Kafka
     Vuln --> Inventory
     Vuln --> VMAAS
