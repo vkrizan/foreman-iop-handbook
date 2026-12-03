@@ -42,7 +42,7 @@ Because of legacy behavior of the Insights client, the following paths must be h
 
 ## Integration with Foreman
 
-The IoP Gateway is registered with Foreman as a Smart Proxy with the capability `iop`. The Smart Proxy entry is set up during installation. The Smart Proxy URL (default [`https://localhost:24443`](https://localhost:24443)) and its existence are later used by Foreman’s plugins to handle the connection to Insights on Premises.
+The IoP Gateway is registered with Foreman as a Smart Proxy with the capability `iop`. The Smart Proxy entry is set up during installation, and Foreman's plugins use its URL to reach Insights on Premises. In foremanctl deployments, the Foreman container connects to `https://iop-core-gateway:8443` within the shared container network. Host-side tools can reach the gateway at `https://localhost:24443`.
 
 Requests to Insights APIs are handled by the Foreman [RH Cloud plugin](https://github.com/theforeman/foreman_rh_cloud/), which proxies requests to Insights via the IoP Gateway. The main proxy logic is implemented in the [ForemanRhCloud::InsightsApiForwarder](https://github.com/theforeman/foreman_rh_cloud/blob/develop/app/services/foreman_rh_cloud/insights_api_forwarder.rb) class.
 
@@ -56,7 +56,38 @@ The prefix for Insights APIs on a Foreman instance is `/insights_cloud`
 https://foreman.example.com/insights_cloud/<path>
 ```
 
-Besides request proxying, the plugin is also responsible for authentication and authorization (RBAC). For example, ensuring Foreman organization via the `X-Org-Id` header and authorizing specific locations and HTTP verbs. See also [Identity Handling](#identity-handling) and [Permissions & RBAC](#todo).
+### Request Forwarding
+
+For user requests to `/insights_cloud/api/...`, Foreman and the RH Cloud plugin prepare the request before it reaches an Insights service:
+
+1. Foreman authenticates the user through a browser session, HTTP Basic authentication, or a personal access token. It selects the organization from the session or the `organization_id` query parameter.
+2. The RH Cloud plugin checks the API path and HTTP method against its route table and verifies the required Foreman permission. For `GET` routes configured for host scoping, it also prepares tags that restrict results to the hosts visible to the user. See [Permissions & RBAC](./permissions_rbac.md).
+3. The plugin removes the `/insights_cloud` prefix and the `organization_id` query parameter, then forwards the request to the registered gateway over mTLS. It sets `X-Org-Id` to the selected organization's label.
+4. The gateway generates `X-RH-Identity` using that organization label and reverse proxies the request to the service selected by the API path. The response returns through the gateway and Foreman to the caller.
+
+### Selecting an Organization
+
+Foreman determines a request's organization context from the session or the `organization_id` query parameter. For API requests, an explicit query parameter takes precedence over the session's organization context. Foreman resolves the parameter's value as a numeric organization ID or title within the organizations accessible to the authenticated user. When the parameter is absent, the organization context comes from the session.
+
+Query-based organization selection applies when Foreman handles the request as an API request. The `Accept: application/json` header in the example below requests JSON, causing Foreman to use its API request handling.
+
+For example, an authenticated user can request Advisor statistics for organization `42`, whose title is `Engineering Team` and label is `engineering`:
+
+```http
+GET /insights_cloud/api/insights/v1/stats/systems?organization_id=42
+Host: foreman.example.com
+Accept: application/json
+```
+
+Foreman also resolves the same organization through `organization_id=Engineering%20Team`. The text lookup uses the organization's title field.
+
+For either selector, the RH Cloud plugin sends `X-Org-Id: engineering` to the gateway. The gateway sets `org_id` to `engineering` in the `X-RH-Identity` header forwarded to the Insights service.
+
+The plugin consumes `organization_id` in Foreman and removes it from the query string sent to the service. Other service query parameters are retained, with host-scoping tags added where applicable. Organization selection does not grant additional permissions.
+
+:::note
+Foreman accepts `location_id` as a query parameter, but locations are unsupported by IoP services. The plugin also removes this parameter before forwarding the request.
+:::
 
 ## Identity Handling
 
@@ -68,7 +99,7 @@ IoP Gateway replicates the hosted behavior (of a 3scale API gateway) and generat
 The Perl support for nginx is provided by the `nginx-mod-http-perl` module.
 :::
 
-The `org_id` in the identity header is set from the trusted `X-Org-Id` header, provided by Foreman via the [RH Cloud plugin](https://github.com/theforeman/foreman_rh_cloud/). The organization ID value is aligned with Foreman’s organization label. If the header is not provided, the `org_id` is set to the value of the mTLS certificate organization (`O`).
+The `org_id` in the identity header is set from the trusted `X-Org-Id` header, provided by Foreman via the [RH Cloud plugin](https://github.com/theforeman/foreman_rh_cloud/). Its value is the selected Foreman organization's label. See [Selecting an Organization](#selecting-an-organization) for how the `organization_id` query parameter is translated into this identity. If the header is not provided, the `org_id` is set to the value of the mTLS certificate organization (`O`).
 
 The identity generation has three possible variants:
 

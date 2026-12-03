@@ -12,6 +12,8 @@ This approach keeps the Insights service code mostly unchanged — the services 
 
 Authentication is handled by Foreman. Requests coming to Insights via the IoP Gateway are considered authenticated. The Foreman [RH Cloud plugin](https://github.com/theforeman/foreman_rh_cloud/) ensures that the requests contain the Foreman organization of an authenticated user or host. See [Identity Handling](./gateway.md#identity-handling).
 
+For user API requests, the caller can select an accessible Foreman organization using the `organization_id` query parameter. The plugin passes that organization's label to the gateway in `X-Org-Id`. See [Selecting an Organization](./gateway.md#selecting-an-organization).
+
 ## Authorization
 
 Authorization of requests to IoP is performed through API path matching and permission checks. The RH Cloud plugin defines the [matching patterns](https://github.com/theforeman/foreman_rh_cloud/blob/develop/app/services/foreman_rh_cloud/insights_api_forwarder.rb) and maps them to Foreman permissions. The plugin then decides whether to allow the request to IoP depending on the user’s permissions.
@@ -28,7 +30,7 @@ Insights services have the RBAC capabilities turned off, as those are cloud-spec
 :::
 
 :::note
-Foreman’s Locations are not supported for Insights on Premises at the moment.
+Foreman accepts the `location_id` query parameter, but locations are unsupported by IoP services.
 :::
 
 :::warning
@@ -41,7 +43,7 @@ Host tags are used to scope the data returned by `GET` requests to the hosts vis
 
 ### How It Works
 
-The RH Cloud plugin determines which hosts the current user has access to (based on Foreman organization, location, and host group filters). It then applies tags to those hosts in Insights’ Host Inventory using a reserved tag namespace. The plugin calls an internal API (`POST https://iop-gateway/tags`) to bulk-set the tags on relevant hosts.
+The RH Cloud plugin determines which hosts the current user has access to within the selected Foreman organization, including host group filters. It then applies tags to those hosts in Insights’ Host Inventory using a reserved tag namespace. The plugin calls an internal API (`POST https://iop-gateway/tags`) to bulk-set the tags on relevant hosts.
 
 The tags are passed as a `tags` or `tag` (depending on the service) query string parameter when forwarding the `GET` request to the Insights service. The Insights service returns only the data matching the tagged hosts — including aggregate values such as counts.
 
@@ -129,7 +131,7 @@ See [ScalprumModule/ScalprumContext.js](https://github.com/theforeman/foreman_rh
 
 ## Limitations
 
-* **No Location support.** Foreman’s Locations are not currently used for scoping Insights data. All scoping is done at the Organization level and through host group filters.
+* **No Location support.** Acceptance of `location_id` by Foreman does not provide supported location-based behavior in IoP services.
 
 * **Edit permissions are organization-wide.** While `view_` permissions are scoped to specific hosts via tags, `edit_` permissions apply to the entire Foreman organization. A user with `edit_vulnerability` can modify any vulnerability data within their organization, regardless of host-level access restrictions.
 
