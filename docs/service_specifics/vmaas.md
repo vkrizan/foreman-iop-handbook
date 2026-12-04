@@ -222,4 +222,4 @@ A systemd path unit (`iop-vex-download.path`) watches this file for changes. Whe
 
 ### Database
 
-Both containers connect to the `vmaas_db` PostgreSQL database as user `vmaas_admin`. Database credentials are supplied through Podman secrets. See [Database Topology](../architecture/index.md#database-topology) for details.
+Both containers connect over TCP to the PostgreSQL container at `postgresql:5432`, using database `vmaas_db` and user `vmaas_admin`. Database credentials are supplied through Podman secrets. See [Database Topology](../architecture/index.md#database-topology) for details.

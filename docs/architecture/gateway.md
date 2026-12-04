@@ -137,16 +137,14 @@ IoP Gateway also maps the smart-proxy certificates via Podman secrets:
 
 The Foreman hostname is set in the nginx relay.conf file, which is supplied by the Podman secret `iop-core-gateway-relay-conf`.
 
-Example `relay.conf` contents:
+In foremanctl deployments, the relay connects to Apache on the host through `host.containers.internal`. Apache forwards Foreman API requests to the Foreman container. For example, `relay.conf` contains:
 
-```
+```nginx
 # (REQUIRED) CName of the Foreman instance (must match Foreman's TLS certificate)
 proxy_ssl_name "foreman.example.com";
+proxy_set_header Host "foreman.example.com";
 
-# URI to forman
-# Example of 10.130.0.1 is the container network gateway.
-# This can be kept as is if the network is 10.130.0.0.
-proxy_pass "https://10.130.0.1";
+proxy_pass "https://host.containers.internal";
 
 # Allow connections only from the container network excluding the network's gateway
 deny 10.130.0.1;
