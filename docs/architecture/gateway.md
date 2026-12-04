@@ -70,7 +70,7 @@ For user requests to `/insights_cloud/api/...`, Foreman and the RH Cloud plugin 
 
 ### Selecting an Organization
 
-Foreman determines a request's organization context from the session or the `organization_id` query parameter. For API requests, an explicit query parameter takes precedence over the session's organization context. Foreman resolves the parameter's value as a numeric organization ID or title within the organizations accessible to the authenticated user. When the parameter is absent, the organization context comes from the session.
+Foreman resolves a request's organization from the `organization_id` query parameter or from an existing session, provided the request includes that session's cookies and the session has an organization selected. For API requests, the query parameter takes precedence and can identify an accessible organization by its numeric ID or title. Without that session context, `organization_id` is required. Clients authenticating with a personal access token (PAT) typically send no session cookies and therefore provide the parameter explicitly.
 
 Query-based organization selection applies when Foreman handles the request as an API request. The `Accept: application/json` header in the example below requests JSON, causing Foreman to use its API request handling.
 
