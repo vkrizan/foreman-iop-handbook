@@ -14,7 +14,7 @@ graph TB
             InventoryFE[Inventory Frontend]
             AdvisorFE[Advisor Frontend]
             VulnFE[Vulnerability Frontend]
-            ComplianceFE[Compliance Frontend]
+            ComplianceFE["Compliance Frontend<br/>(foremanctl 5.1+)"]
         end
 
         subgraph Network["foreman-core-network (10.130.0.0/24, optional IPv6 bridge)"]
@@ -40,12 +40,13 @@ graph TB
                 Remediation["Remediation API<br/>:3000"]
                 VMAAS["VMAAS<br/>(reposcan + webapp)"]
                 Vuln["Vulnerability<br/>(8 containers)"]
+                Compliance["Compliance backend<br/>:8000<br/>(foremanctl 5.1+)"]
             end
         end
     end
 
     Foreman -- "mTLS" --> GatewayAPI
-    GatewayAPI --> Ingress & Inventory & Advisor & Remediation & Vuln & VMAAS
+    GatewayAPI --> Ingress & Inventory & Advisor & Remediation & Vuln & VMAAS & Compliance
     VMAAS -- "Reposcan" --> GatewayRelay
     GatewayRelay -- "mTLS" --> Apache
     Apache --> Foreman
@@ -68,6 +69,9 @@ graph TB
     Vuln --> Inventory
     Vuln --> VMAAS
     Vuln -. "FDW" .-> PG
+    Compliance --> Kafka
+    Compliance --> Inventory
+    Compliance --> PG
 ```
 
 Insights on Premises services are deployed as containers on the same machine as Foreman.
