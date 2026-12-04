@@ -8,13 +8,13 @@
 graph TB
     subgraph Host["Host System"]
         Apache["Apache httpd<br/>/var/www/html/pub/"]
-        Foreman["Foreman<br/>(Katello)"]
-        Pulp["Pulp<br/>(RPM repositories)"]
-        PG[(PostgreSQL<br/>vmaas_db)]
         Timer["systemd timer<br/>iop-cvemap-download"]
 
-        subgraph Network["iop-core-network"]
-            Gateway["IoP Gateway<br/>:9090 (relay)"]
+        subgraph Network["foreman-core-network"]
+            Foreman["Foreman container<br/>(Katello)"]
+            Pulp["Pulp<br/>(RPM repositories)"]
+            PG[(PostgreSQL<br/>vmaas_db)]
+            Gateway["IoP Gateway<br/>:8443 (host :24443)<br/>:9090 (relay)"]
             Reposcan["VMaaS Reposcan<br/>:8000"]
             WebappGo["VMaaS Webapp-Go<br/>:8000"]
         end
@@ -24,16 +24,17 @@ graph TB
 
     Timer -- "downloads<br/>cvemap.xml" --> Internet
     Timer -- "writes to" --> Apache
-    Timer -- "triggers sync<br/>PUT /api/vmaas-reposcan/v1/sync" --> Gateway
+    Timer -- "triggers sync<br/>mTLS :24443" --> Gateway
 
     Reposcan -- "1. list orgs & repos<br/>2. download debug certs" --> Gateway
-    Gateway -- "Smart Proxy relay" --> Foreman
-    Reposcan -- "3. download repodata<br/>(repomd.xml, primary, updateinfo)<br/>using debug certs" --> Pulp
+    Gateway -- "mTLS" --> Apache
+    Apache --> Foreman
+    Reposcan -- "3. download repodata<br/>(repomd.xml, primary, updateinfo)<br/>using debug certs" --> Apache
+    Apache --> Pulp
     Reposcan -- "fetch cvemap.xml<br/>from /pub/" --> Gateway
-    Gateway -- "serves /pub/" --> Apache
 
-    Reposcan -- "store" --> PG
-    WebappGo -- "query" --> PG
+    Reposcan -- "store<br/>TCP :5432" --> PG
+    WebappGo -- "query<br/>TCP :5432" --> PG
 ```
 
 VMaaS Reposcan periodically synchronizes two kinds of data: RPM repository metadata from Pulp and CVE metadata from Red Hat's security data. The webapp-go component queries the resulting database to answer vulnerability evaluation requests from the Vulnerability service.
