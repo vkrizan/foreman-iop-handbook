@@ -29,7 +29,10 @@ For example:
 /api/insights/* -> http://iop-service-advisor-backend-api:8000
 /api/vulnerability/* -> http://iop-service-vuln-manager:8000
 /api/inventory/* -> http://iop-core-host-inventory-api:8081
+/api/compliance/* -> http://iop-service-compliance-backend:8000
 ```
+
+Compliance routing is available in foremanctl 5.1+.
 
 :::warning
 The HTTP ports vary between the Insights services.

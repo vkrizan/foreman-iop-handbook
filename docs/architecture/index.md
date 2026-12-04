@@ -208,6 +208,7 @@ IoP creates five PostgreSQL databases. Containers access the database instance v
 |----------|------|---------|
 | `inventory_db` | `inventory_admin` | host-inventory |
 | `advisor_db` | `advisor_user` | advisor-backend |
+| `compliance_db` | `compliance_admin` | compliance-backend |
 | `remediations_db` | `remediations_user` | remediations |
 | `vmaas_db` | `vmaas_admin` | vmaas |
 | `vulnerability_db` | `vulnerability_admin` | vulnerability-engine |
