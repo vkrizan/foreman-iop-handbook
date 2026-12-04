@@ -86,11 +86,7 @@ Foreman also resolves the same organization through `organization_id=Engineering
 
 For either selector, the RH Cloud plugin sends `X-Org-Id: engineering` to the gateway. The gateway sets `org_id` to `engineering` in the `X-RH-Identity` header forwarded to the Insights service.
 
-The plugin consumes `organization_id` in Foreman and removes it from the query string sent to the service. Other service query parameters are retained, with host-scoping tags added where applicable. Organization selection does not grant additional permissions.
-
-:::note
-Foreman accepts `location_id` as a query parameter, but locations are unsupported by IoP services. The plugin also removes this parameter before forwarding the request.
-:::
+Foreman resolves organization and location context from the session or the `organization_id` and `location_id` query parameters. The RH Cloud plugin removes both parameters before forwarding the request and retains the service's other query parameters. On configured `GET` endpoints, it adds host-scoping tags based on the user's host permissions, selected organization, and optional location. These selectors do not grant additional permissions, and location-based filtering through tags does not apply to modifying requests or endpoints without tag scoping. See [GET Request Scoping](./permissions_rbac.md#get-request-scoping).
 
 ## Identity Handling
 
