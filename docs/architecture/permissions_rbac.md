@@ -12,7 +12,7 @@ This approach keeps the Insights service code mostly unchanged — the services 
 
 Authentication is handled by Foreman. Requests coming to Insights via the IoP Gateway are considered authenticated. The Foreman [RH Cloud plugin](https://github.com/theforeman/foreman_rh_cloud/) ensures that the requests contain the Foreman organization of an authenticated user or host. See [Identity Handling](./gateway.md#identity-handling).
 
-For user API requests, the caller can select an accessible Foreman organization using the `organization_id` query parameter. The plugin passes that organization's label to the gateway in `X-Org-Id`. See [Selecting an Organization](./gateway.md#selecting-an-organization).
+For user API requests, Foreman resolves organization and location context from the session or the `organization_id` and `location_id` query parameters. The RH Cloud plugin removes both parameters before forwarding the request, passes the organization's label to the gateway in `X-Org-Id`, and uses the selected organization and optional location to prepare host-scoping tags on configured `GET` endpoints. See [Selecting an Organization](./gateway.md#selecting-an-organization) and [GET Request Scoping](#get-request-scoping).
 
 ## Authorization
 
@@ -29,21 +29,17 @@ The RH Cloud plugin evaluates every forwarded request against the route table (A
 Insights services have the RBAC capabilities turned off, as those are cloud-specific.
 :::
 
-:::note
-Foreman accepts the `location_id` query parameter, but locations are unsupported by IoP services.
-:::
-
 :::warning
 Administrators need to be aware of the difference between view permissions, which use host scoping via tags, and modifying (edit) permissions, which are organization-wide.
 :::
 
 ## GET Request Scoping
 
-Host tags are used to scope the data returned by `GET` requests to the hosts visible to the user.
+On routes configured for tag filtering, host tags scope the data returned by `GET` requests to the hosts visible to the user within the selected organization and location context.
 
 ### How It Works
 
-The RH Cloud plugin determines which hosts the current user has access to within the selected Foreman organization, including host group filters. It then applies tags to those hosts in Insights’ Host Inventory using a reserved tag namespace. The plugin calls an internal API (`POST https://iop-gateway/tags`) to bulk-set the tags on relevant hosts.
+The RH Cloud plugin starts with the hosts visible to the user, including host group filters, and restricts them to the selected organization and, when specified, location. With "Any location" selected, only the organization and host-permission filters apply. It then applies tags to those hosts in Insights’ Host Inventory using a reserved tag namespace. The plugin calls an internal API (`POST https://iop-gateway/tags`) to bulk-set the tags on relevant hosts.
 
 The tags are passed as a `tags` or `tag` (depending on the service) query string parameter when forwarding the `GET` request to the Insights service. The Insights service returns only the data matching the tagged hosts — including aggregate values such as counts.
 
@@ -135,7 +131,7 @@ See [ScalprumModule/ScalprumContext.js](https://github.com/theforeman/foreman_rh
 
 ## Limitations
 
-* **No Location support.** Acceptance of `location_id` by Foreman does not provide supported location-based behavior in IoP services.
+* **Organization and location scope differ by endpoint.** The selected organization is carried in the request identity. The selected organization and optional location also restrict host-scoping tags on configured `GET` endpoints. Modifying requests and endpoints without tag scoping do not receive location-based restrictions through this mechanism.
 
 * **Edit permissions are organization-wide.** While `view_` permissions are scoped to specific hosts via tags, `edit_` permissions apply to the entire Foreman organization. A user with `edit_vulnerability` can modify any vulnerability data within their organization, regardless of host-level access restrictions.
 
