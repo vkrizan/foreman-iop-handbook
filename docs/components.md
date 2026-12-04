@@ -10,6 +10,9 @@ The components are categorized into applications that they belong to. The Core c
 |------|-------------|-------------|
 | **advisor-backend** | Advisor | Recommendation backend service. |
 | **advisor-frontend** | Advisor | Frontend for the recommendation service. |
+| **compliance-backend** | Compliance | API and processing services for compliance policies, assessment reports, and Inventory events. |
+| **compliance-frontend** | Compliance | Frontend for managing compliance policies and viewing assessment results. |
+| **compliance-ssg** | Compliance | Serves SCAP Security Guide (SSG) content and remediation playbooks. |
 | **host-inventory** | Core | Host Based Inventory service that stores host facts and their status. |
 | **host-inventory-frontend** | Core | Frontend for the Inventory, required by the Advisor frontend. |
 | **ingress** | Core | Entry point for accepting archive uploads from the Insights client. |
@@ -33,6 +36,9 @@ The components are categorized into applications that they belong to. The Core c
 |------|--------|-------|------------|
 | **advisor-backend** | [GitHub](https://github.com/RedHatInsights/advisor-backend/) | [`quay.io/iop/advisor-backend`](https://quay.io/repository/iop/advisor-backend) | foreman 3.16 |
 | **advisor-frontend** | [GitHub](https://github.com/RedHatInsights/insights-advisor-frontend) | [`quay.io/iop/advisor-frontend`](https://quay.io/repository/iop/advisor-frontend) | foreman 3.16 |
+| **compliance-backend** | [GitHub](https://github.com/RedHatInsights/compliance-backend) | [`quay.io/iop/compliance-backend`](https://quay.io/repository/iop/compliance-backend) | foremanctl 5.1 |
+| **compliance-frontend** | [GitHub](https://github.com/RedHatInsights/compliance-frontend) | [`quay.io/iop/compliance-frontend`](https://quay.io/repository/iop/compliance-frontend) | foremanctl 5.1 |
+| **compliance-ssg** | [GitHub](https://github.com/RedHatInsights/compliance-ssg) | [`quay.io/iop/compliance-ssg`](https://quay.io/repository/iop/compliance-ssg) | foremanctl 5.1 |
 | **host-inventory** | [GitHub](https://github.com/RedHatInsights/insights-host-inventory) | [`quay.io/iop/host-inventory`](https://quay.io/repository/iop/host-inventory) | foreman 3.16 |
 | **host-inventory-frontend** | [GitHub](https://github.com/RedHatInsights/insights-inventory-frontend) | [`quay.io/iop/host-inventory-frontend`](https://quay.io/repository/iop/host-inventory-frontend) | foreman 3.16 |
 | **ingress** | [GitHub](https://github.com/RedHatInsights/insights-ingress-go) | [`quay.io/iop/ingress`](https://quay.io/repository/iop/ingress) | foreman 3.16 |
@@ -77,6 +83,13 @@ The list might vary depending on the version of Insights on Premises deployment 
 | `iop-core-yuptoo` | yuptoo | Core | Processor | - |
 | `iop-service-advisor-backend-api` | advisor-backend | Advisor | API Backend | 8000 |
 | `iop-service-advisor-backend-service` | advisor-backend | Advisor | Processor | - |
+| `iop-service-compliance-backend` | compliance-backend | Compliance | API Backend | 8000 |
+| `iop-service-compliance-db-migration-check` | compliance-backend | Compliance | One-off | - |
+| `iop-service-compliance-dbmigrate` | compliance-backend | Compliance | One-off | - |
+| `iop-service-compliance-goodjob` | compliance-backend | Compliance | Processor | - |
+| `iop-service-compliance-import-ssg` | compliance-backend | Compliance | One-off | - |
+| `iop-service-compliance-inventory-consumer` | compliance-backend | Compliance | Processor | - |
+| `iop-service-compliance-ssg` | compliance-ssg | Compliance | API Backend (content server) | 8080 |
 | `iop-service-remediations-api` | remediations | Core | API Backend | 3000 |
 | `iop-service-vmaas-reposcan` | vmaas | Vulnerability | Processor & API Backend (internal) | - |
 | `iop-service-vmaas-webapp-go` | vmaas | Vulnerability | API Backend (internal) | - |

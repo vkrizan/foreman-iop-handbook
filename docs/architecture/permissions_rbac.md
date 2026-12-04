@@ -76,6 +76,8 @@ The following permissions are currently defined:
 |---|---|---|
 | `view_advisor` | Advisor | Read |
 | `edit_advisor` | Advisor | Write |
+| `view_compliance` | Compliance | Read |
+| `edit_compliance` | Compliance | Write |
 | `view_vulnerability` | Vulnerability | Read |
 | `edit_vulnerability` | Vulnerability | Write |
 
@@ -104,6 +106,8 @@ For example:
 * `GET /api/vulnerability/v1/cves` requires `view_vulnerability`
 * `PATCH /api/vulnerability/v1/cves/:id/business_risk` requires `edit_vulnerability`
 * `GET /api/insights/v1/rule` requires `view_advisor`
+* `GET /api/compliance/v2/systems` requires `view_compliance`
+* `POST /api/compliance/v2/policies` requires `edit_compliance`
 
 The route table acts as a security gate: if a route is not mapped, the request is denied by default.
 
